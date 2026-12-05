@@ -6,3 +6,12 @@ dist/
 !.env.example
 .data/
 *.log
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+*.jks
+*.keystore
+*.p12
+*.p8
+*.mobileprovision
+credentials.json

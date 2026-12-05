@@ -18,6 +18,7 @@ COPY apps/api/tsconfig.json ./apps/api/tsconfig.json
 COPY apps/api/src ./apps/api/src
 COPY apps/web/tsconfig.json apps/web/next-env.d.ts apps/web/next.config.ts ./apps/web/
 COPY apps/web/app ./apps/web/app
+COPY apps/web/public ./apps/web/public
 RUN pnpm --filter @houseworthit/calculations build && pnpm --filter @houseworthit/api build && CLOUD_RUN_BUILD=1 pnpm --filter @houseworthit/web build
 
 FROM node:24.19.0-bookworm-slim AS runtime
@@ -30,6 +31,7 @@ COPY --from=build --chown=node:node /app/packages/calculations/package.json ./pa
 COPY --from=build --chown=node:node /app/packages/calculations/dist ./packages/calculations/dist
 COPY --from=build --chown=node:node /app/apps/web/.next/standalone ./
 COPY --from=build --chown=node:node /app/apps/web/.next/static ./apps/web/.next/static
+COPY --from=build --chown=node:node /app/apps/web/public ./apps/web/public
 COPY --chown=node:node deploy/cloud-run/start.mjs ./deploy/cloud-run/start.mjs
 USER node
 EXPOSE 8080

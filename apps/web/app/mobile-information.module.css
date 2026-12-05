@@ -1,0 +1,31 @@
+.page {
+  padding-block: clamp(2rem, 5vw, 4rem);
+}
+
+.page article {
+  max-width: 47rem;
+  margin: 0 auto;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.page h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.1rem, 5vw, 3.3rem);
+}
+
+.page h2 {
+  font-size: clamp(1.3rem, 3vw, 1.65rem);
+  letter-spacing: -.04em;
+  margin: 2rem 0 .6rem;
+}
+
+.page a {
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  overflow-wrap: anywhere;
+}

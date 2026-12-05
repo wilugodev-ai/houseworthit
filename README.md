@@ -2,13 +2,13 @@
 
 A home-buying readiness website, rebuilt around household income, debt, savings, and the full cost of ownership. Includes a responsive calculator, local scenario comparison, personal accounts, saved financial profiles, and private document uploads.
 
-Live website: **https://www.houseworthit.com**. Google fallback: **https://houseworthit-3ps6xhuf7a-uc.a.run.app**. Hosting uses Cloud Run with Neon PostgreSQL and private encrypted Google Cloud Storage. The Hostinger domain is verified and mapped; the `www` HTTPS certificate is ready, while the apex certificate remains pending at the latest check. See [deployment details](docs/deployment-google-cloud.md) and [Hostinger domain setup](docs/domain-hostinger.md).
+Live website: **https://www.houseworthit.com**. Hosting uses Cloud Run with Neon PostgreSQL and private encrypted Google Cloud Storage. The Hostinger domain is verified and mapped; the `www` HTTPS certificate is ready, while the apex certificate remains pending at the latest check. See [deployment details](docs/deployment-google-cloud.md) and [Hostinger domain setup](docs/domain-hostinger.md).
 
 The browser icon uses the project's green house mark: SVG for modern browsers, a multi-size 16/32/48px ICO fallback, and a 180px Apple touch icon. Regenerate the raster formats after changing `apps/web/app/icon.svg` with `node scripts/generate-icons.mjs`.
 
 ## Stack
 
-Matches the foundation in `C:\everydaysupportservices`: Node 24.19, pnpm 12.5.1 workspace, TypeScript 5.9.3, Next.js 16.3.5 App Router, React 19.3, plain CSS, and NestJS 12.0.4. Node's built-in SQLite provides local persistence. No source, accounts, credentials, or private records were copied from the reference project.
+Node 24.19, pnpm 12.5.1 workspace, TypeScript 5.9.3, Next.js 16.3.5 App Router, React 19.3, plain CSS, and NestJS 12.0.4. Node's built-in SQLite provides local persistence.
 
 ## Run locally
 
@@ -21,13 +21,27 @@ pnpm dev
 - Account: http://127.0.0.1:3400/account
 - API health: http://127.0.0.1:4400/v1/health
 
+## Install on a phone
+
+Visit **https://www.houseworthit.com/install** for iPhone/iPad and Android installation
+steps, or use **Account → Install HouseWorthIt**. The installable web version uses
+the existing site and account and requires internet. It includes a standalone app
+manifest, home-screen icons and bottom navigation when opened as an installed app.
+
+The separate [native mobile app](apps/mobile/README.md) uses Expo / React Native
+for iOS and Android, with offline calculators, tax estimates, local saved scenarios,
+sharing and appearance/language preferences. Native account/profile/document
+features open the website in the system browser. Signed installers, device testing
+and App Store/Google Play publication are pending developer accounts and signing.
+See the [mobile release guide](docs/mobile-release.md).
+
 ## Appearance and market context
 
 Use **Appearance** in the calculator or account header to choose Light, Dark, or System. System follows the operating system. The browser saves this project-specific preference, applies it before page hydration, and synchronizes it across tabs. If browser storage is blocked, the selection still works for the current page session. It is separate from account data and other projects' appearance settings.
 
 The compact market strip below the header displays the latest published U.S. 30-year fixed mortgage interest-rate average (Freddie Mac PMMS, FRED `MORTGAGE30US`) and 10-year constant-maturity U.S. Treasury yield (Federal Reserve H.15, FRED `DGS10`). Only the labels and percentages are visible; each source link has a tooltip with its publication date and context. The mortgage figure is **not APR**; APR includes certain fees. The Treasury figure is a yield, not a bond price. Data is not real time, and these series have different publication schedules.
 
-The server-only `/api/market` endpoint fetches allowlisted public FRED series pages, validates the labeled latest observations, and caches upstream responses for up to one hour. It sends no user profile or documents to FRED. A source markup change or outage displays a dash rather than invented rates. Mortgage observations older than 10 days and Treasury observations older than 5 days are marked older publications in their tooltips. The strip does not change calculator assumptions.
+The server-only `/api/market` endpoint fetches allowlisted public FRED series pages, validates the labeled latest observations, and caches upstream responses for up to one hour. It sends no user profile or documents to FRED. During an outage, it retains dated successful observations or the explicitly labeled last-known publication snapshot. Mortgage observations older than 10 days and Treasury observations older than 5 days are visibly marked older publications. The strip does not change calculator assumptions.
 
 Ports differ from Everyday Support Services. Both processes default to loopback only. Root `pnpm dev` first builds the shared calculation package; after editing that package, restart the command or rebuild it. `pnpm build` builds all packages. Production process commands are `pnpm --filter @houseworthit/api start` and `pnpm --filter @houseworthit/web start`.
 
@@ -40,6 +54,15 @@ Ports differ from Everyday Support Services. Both processes default to loopback 
 - Up to three calculator scenarios saved to the current browser (separate from accounts).
 - **Export CSV** downloads the current home assumptions, household finance inputs, monthly costs, closing cost breakdown, financial indicators and income-based budget as `houseworthit-home-plan.csv`. The file uses UTF-8 with a BOM and quoted comma-separated columns for Excel compatibility. Amounts use unformatted numeric values with a separate unit column; missing optional budget values stay blank with explanatory notes. The download is generated in the browser without sending these inputs to a server.
 - Registration, login, logout, persisted financial profiles, and permanent self-service account deletion.
+- A personal profile page shows editable name, email, phone and structured address. Signup collects optional contact details; email changes require a password or recent confirmation from the connected Google identity.
+- Profile photos support preview, upload, replacement and removal. JPEG, PNG and WebP uploads up to 5 MB are decoded, checked for animation and pixel limits, stripped of metadata, and resized to 512×512 JPEG. Photos are encrypted in the account database and served only to the signed-in owner. Account deletion removes its photo.
+- Google sign-in and registration through Google Identity Services. Existing password accounts connect Google after signing in; an email match alone never links accounts. Hosted setup uses the public `GOOGLE_CLIENT_ID` runtime setting.
+- A user menu groups account access, appearance, and English/Spanish preferences. Language is saved in this browser; names, email addresses, and document filenames remain unchanged.
+- A full-viewport CSS/SVG background adapts IterateView's slow glows, waves and orbit motion to HouseWorthIt's green palette and house outlines. Account pages use a quieter scene. The user menu can pause motion, and the app remembers that choice, respects reduced-motion settings, and pauses when the tab is hidden.
+- The background houses float independently on visible 12- and 15-second paths, with gentle rotation and motion already in progress on load.
+- The home and investor calculators include 2026 U.S. federal deduction estimates: personal mortgage interest/property tax with SALT limits and a standard-deduction comparison, plus residential rental expenses and building depreciation. Amounts are planning estimates before individual tax limitations, not refunds. See [tax assumptions and sources](docs/property-tax-estimates.md).
+- The home calculator accepts down payment and annual property tax as either percentages or dollar amounts. Annual dollar tax stays fixed when the purchase price changes; legacy saved percentage scenarios remain compatible.
+- `/investors` provides a first-year rental analysis: NOI, cash flow, upfront cash, cap rate, cash-on-cash return, DSCR, rental yield, GRM, LTV, debt yield, expense ratio, break-even occupancy, yield on cost, and rent-to-price. Inputs are browser-local and use USD. Formulas and exclusions appear with the results.
 - Private PDF/JPEG/PNG upload, list, authenticated download, and deletion; maximum 10 MB/file and 20 files/user.
 - Shared input-validated calculation engine exposed as `POST /v1/estimate`.
 

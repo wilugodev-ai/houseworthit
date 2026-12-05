@@ -1,7 +1,7 @@
 import { Pool } from 'pg';
 import { Storage } from '@google-cloud/storage';
 import { createHash } from 'node:crypto';
-import type { AccountStore, DocumentInfo, StoredDocument, User } from './storage';
+import type { AccountStore, DocumentInfo, PersonalDetails, StoredDocument, StoredProfilePhoto, User } from './storage';
 
 export class NeonStore implements AccountStore {
   readonly kind = 'neon';
@@ -16,11 +16,22 @@ export class NeonStore implements AccountStore {
       CREATE INDEX IF NOT EXISTS sessions_user_id ON sessions(user_id);
       CREATE TABLE IF NOT EXISTS documents (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL, category TEXT NOT NULL, mime TEXT NOT NULL, size INTEGER NOT NULL, created TEXT NOT NULL, nonce BYTEA NOT NULL, tag BYTEA NOT NULL);
       CREATE INDEX IF NOT EXISTS documents_user_id ON documents(user_id);
+      CREATE TABLE IF NOT EXISTS profile_photos (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, version TEXT NOT NULL, mime TEXT NOT NULL, nonce BYTEA NOT NULL, tag BYTEA NOT NULL, content BYTEA NOT NULL);
       CREATE TABLE IF NOT EXISTS auth_attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL, expires BIGINT NOT NULL);
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS google_sub TEXT;
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS phone TEXT NOT NULL DEFAULT '';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '{}';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_version TEXT;
+      CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub ON users(google_sub);
     `);
   }
 
-  async createUser(user: User) { await this.pool.query('INSERT INTO users VALUES ($1,$2,$3,$4,$5,$6)', [user.id, user.email, user.name, user.salt, user.hash, user.profile]); }
+  async createUser(user: User) { await this.pool.query('INSERT INTO users (id,email,name,salt,hash,profile,google_sub,phone,address) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)', [user.id, user.email, user.name, user.salt, user.hash, user.profile, user.google_sub || null, user.phone || '', user.address || '{}']); }
+  async userByGoogle(subject: string) { return (await this.pool.query<User>('SELECT * FROM users WHERE google_sub=$1', [subject])).rows[0]; }
+  async linkGoogle(userId: string, subject: string, expectedEmail?: string) {
+    const result = await this.pool.query('UPDATE users SET google_sub=$1 WHERE id=$2 AND (google_sub IS NULL OR google_sub=$1) AND ($3::text IS NULL OR email=$3)', [subject, userId, expectedEmail ?? null]);
+    return result.rowCount === 1;
+  }
   async userByEmail(email: string) { return (await this.pool.query<User>('SELECT * FROM users WHERE email=$1', [email])).rows[0]; }
   async userBySession(token: string, now: number) {
     return (await this.pool.query<User>('SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token=$1 AND s.expires>$2', [token, now])).rows[0];
@@ -31,6 +42,36 @@ export class NeonStore implements AccountStore {
   }
   async deleteSession(token: string) { await this.pool.query('DELETE FROM sessions WHERE token=$1', [token]); }
   async updateProfile(userId: string, profile: string) { await this.pool.query('UPDATE users SET profile=$1 WHERE id=$2', [profile, userId]); }
+  async updateDetails(user: User, details: PersonalDetails) {
+    const result = await this.pool.query('UPDATE users SET name=$1,email=$2,phone=$3,address=$4 WHERE id=$5 AND email=$6 AND google_sub IS NOT DISTINCT FROM $7::text', [details.name, details.email, details.phone, details.address, user.id, user.email, user.google_sub || null]);
+    return result.rowCount === 1;
+  }
+  async profilePhoto(userId: string) { return (await this.pool.query<StoredProfilePhoto>('SELECT * FROM profile_photos WHERE user_id=$1', [userId])).rows[0]; }
+  async putProfilePhoto(photo: StoredProfilePhoto) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const user = await client.query('UPDATE users SET photo_version=$1 WHERE id=$2 RETURNING id', [photo.version, photo.user_id]);
+      if (!user.rowCount) { await client.query('ROLLBACK'); return false; }
+      await client.query(`INSERT INTO profile_photos (user_id,version,mime,nonce,tag,content) VALUES ($1,$2,$3,$4,$5,$6)
+        ON CONFLICT(user_id) DO UPDATE SET version=EXCLUDED.version,mime=EXCLUDED.mime,nonce=EXCLUDED.nonce,tag=EXCLUDED.tag,content=EXCLUDED.content`, [photo.user_id, photo.version, photo.mime, photo.nonce, photo.tag, photo.content]);
+      await client.query('COMMIT');
+      return true;
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
+  }
+  async removeProfilePhoto(userId: string) {
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const user = await client.query('UPDATE users SET photo_version=NULL WHERE id=$1 RETURNING id', [userId]);
+      if (!user.rowCount) { await client.query('ROLLBACK'); return false; }
+      await client.query('DELETE FROM profile_photos WHERE user_id=$1', [userId]);
+      await client.query('COMMIT');
+      return true;
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
+  }
   async documents(userId: string) {
     return (await this.pool.query<DocumentInfo>('SELECT id,name,category,mime,size,created FROM documents WHERE user_id=$1 ORDER BY created DESC', [userId])).rows;
   }

@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 // Rasterize the existing vector brand mark with Next.js's image dependency.
@@ -26,4 +26,13 @@ images.forEach((image, index) => {
 });
 await writeFile(new URL('favicon.ico', directory), Buffer.concat([header, ...images]));
 await sharp(source).resize(180, 180).flatten({ background: '#203d36' }).png().toFile(fileURLToPath(new URL('apple-icon.png', directory)));
-console.log('Generated 16/32/48px favicon.ico and 180px Apple touch icon from icon.svg.');
+const appIcons = new URL('../apps/web/public/app-icons/', import.meta.url);
+const nativeIcons = new URL('../apps/mobile/assets/', import.meta.url);
+await mkdir(appIcons, { recursive: true });
+await mkdir(nativeIcons, { recursive: true });
+for (const size of [192, 512]) await sharp(source).resize(size, size).flatten({ background: '#203d36' }).png().toFile(fileURLToPath(new URL(`icon-${size}.png`, appIcons)));
+await sharp(source).resize(512, 512).flatten({ background: '#203d36' }).png().toFile(fileURLToPath(new URL('maskable-512.png', appIcons)));
+await sharp(source).resize(1024, 1024).flatten({ background: '#203d36' }).png().toFile(fileURLToPath(new URL('icon.png', nativeIcons)));
+const foreground = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="translate(8 8) scale(.75)"><path d="M14 31 32 15l18 16v19H37V36H27v14H14Z" fill="#e9f0b0"/></g></svg>');
+await sharp(foreground).resize(1024, 1024).png().toFile(fileURLToPath(new URL('adaptive-icon.png', nativeIcons)));
+console.log('Generated favicons, Apple touch icon, web-app icons and native app icons.');

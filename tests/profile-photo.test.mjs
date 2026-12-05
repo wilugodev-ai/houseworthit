@@ -1,0 +1,84 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createRequire } from 'node:module';
+import { DatabaseSync } from 'node:sqlite';
+
+const require = createRequire(new URL('../apps/api/package.json', import.meta.url));
+const sharp = require('sharp');
+const base = 'http://127.0.0.1:4498/v1';
+
+test('profile photos are normalized, private, replaceable and removed with the account', async () => {
+  const directory = await mkdtemp(join(tmpdir(), 'hwi-photo-test-'));
+  const server = spawn(process.execPath, ['dist/main.js'], { cwd: resolve('apps/api'), env: { ...process.env, PORT: '4498', DATA_DIRECTORY: directory }, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = ''; server.stdout.on('data', b => output += b); server.stderr.on('data', b => output += b);
+  let db;
+  const request = (path, method = 'GET', body, cookie, protect = true) => fetch(`${base}/${path}`, { method, headers: { ...(protect ? { 'x-houseworthit': '1' } : {}), ...(cookie ? { Cookie: cookie } : {}), ...(body && !(body instanceof FormData) ? { 'content-type': 'application/json' } : {}) }, body: body ? body instanceof FormData ? body : JSON.stringify(body) : undefined });
+  const upload = (buffer, type = 'image/png') => { const form = new FormData(); form.set('file', new Blob([buffer], { type }), 'profile-photo'); return form; };
+  try {
+    let ready = false;
+    for (let i = 0; i < 100; i++) { try { if ((await request('health')).ok) { ready = true; break; } } catch {} await new Promise(r => setTimeout(r, 100)); }
+    assert.ok(ready, output);
+    const password = 'photo-test-long-password';
+    const first = await request('auth/register', 'POST', { email: 'photo-one@example.com', name: 'Photo Owner', password, consent: true });
+    const user = await first.json();
+    assert.equal(first.status, 201);
+    assert.equal(user.photoVersion, null);
+    const owner = first.headers.get('set-cookie').split(';')[0];
+    const second = await request('auth/register', 'POST', { email: 'photo-two@example.com', name: 'Other Owner', password, consent: true });
+    const other = second.headers.get('set-cookie').split(';')[0];
+    assert.equal((await request('profile/photo')).status, 401);
+    assert.equal((await request('profile/photo', 'GET', undefined, owner)).status, 404);
+    const source = await sharp({ create: { width: 640, height: 360, channels: 3, background: '#41634b' } }).withMetadata({ orientation: 6 }).png().toBuffer();
+    assert.equal((await request('profile/photo', 'POST', upload(source), owner, false)).status, 400);
+    assert.equal((await request('profile/photo', 'POST', upload(Buffer.from('not an image')), owner)).status, 400);
+    assert.equal((await request('profile/photo', 'POST', upload(source, 'image/jpeg'), owner)).status, 400);
+    assert.equal((await request('profile/photo', 'POST', upload(Buffer.alloc(5 * 1024 * 1024 + 1)), owner)).status, 413);
+    const tooManyPixels = await sharp({ create: { width: 5001, height: 5001, channels: 3, background: '#fff' } }).png().toBuffer();
+    assert.equal((await request('profile/photo', 'POST', upload(tooManyPixels), owner)).status, 400);
+    const added = await request('profile/photo', 'POST', upload(source), owner);
+    assert.equal(added.status, 200, JSON.stringify(await added.clone().json()));
+    const addedUser = await added.json();
+    assert.ok(addedUser.photoVersion);
+    assert.equal(addedUser.name, user.name);
+    const picture = await request('profile/photo', 'GET', undefined, owner);
+    assert.equal(picture.status, 200);
+    assert.match(picture.headers.get('content-type'), /^image\/jpeg/);
+    assert.match(picture.headers.get('cache-control'), /no-store/);
+    assert.equal(picture.headers.get('x-content-type-options'), 'nosniff');
+    const bytes = Buffer.from(await picture.arrayBuffer());
+    const metadata = await sharp(bytes).metadata();
+    assert.equal(metadata.width, 512); assert.equal(metadata.height, 512);
+    assert.equal(metadata.exif, undefined); assert.equal(metadata.orientation, undefined);
+    assert.equal((await request(`profile/photo?user_id=${user.id}`, 'GET', undefined, other)).status, 404);
+    db = new DatabaseSync(join(directory, 'houseworthit.sqlite'), { readOnly: true });
+    const stored = db.prepare('SELECT content FROM profile_photos WHERE user_id=?').get(user.id);
+    assert.ok(stored); assert.ok(!Buffer.from(stored.content).equals(bytes), 'photo bytes must be encrypted');
+    const replacement = await sharp({ create: { width: 200, height: 200, channels: 4, background: '#aabbcc80' } }).webp().toBuffer();
+    const replaced = await request('profile/photo', 'POST', upload(replacement, 'image/webp'), owner);
+    assert.equal(replaced.status, 200);
+    const replacedUser = await replaced.json();
+    assert.notEqual(replacedUser.photoVersion, addedUser.photoVersion);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM profile_photos WHERE user_id=?').get(user.id).n, 1);
+    await request('profile/photo', 'DELETE', undefined, other);
+    assert.equal((await request('profile/photo', 'GET', undefined, owner)).status, 200);
+    const removed = await request('profile/photo', 'DELETE', undefined, owner);
+    assert.equal(removed.status, 200); assert.equal((await removed.json()).photoVersion, null);
+    assert.equal((await request('profile/photo', 'GET', undefined, owner)).status, 404);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM profile_photos WHERE user_id=?').get(user.id).n, 0);
+    assert.equal((await request('profile/photo', 'POST', upload(source), owner)).status, 200);
+    assert.equal((await request('profile', 'DELETE', undefined, owner)).status, 200);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM profile_photos WHERE user_id=?').get(user.id).n, 0);
+    assert.equal((await request('profile/photo', 'GET', undefined, owner)).status, 401);
+    await request('profile', 'DELETE', undefined, other);
+  } finally {
+    db?.close(); server.kill(); if (server.exitCode === null) await once(server, 'exit');
+    const target = resolve(directory);
+    if (!target.startsWith(resolve(tmpdir()) + '\\')) throw new Error('Unexpected temporary test path');
+    await rm(target, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});

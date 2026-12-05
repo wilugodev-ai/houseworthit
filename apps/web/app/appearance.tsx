@@ -1,5 +1,5 @@
 'use client';
-
+import { useLanguage } from './language';
 import { useEffect, useId, useSyncExternalStore } from 'react';
 
 type Appearance = 'light' | 'dark' | 'system';
@@ -71,15 +71,16 @@ export function AppearanceController() {
 }
 
 export function AppearanceSelect() {
+  const { t } = useLanguage();
   const id = useId();
   const value = useAppearance();
   return (
     <div className="appearance-select">
-      <label htmlFor={id}>Appearance</label>
+      <label htmlFor={id}>{t("Appearance")}</label>
       <select id={id} value={value} onChange={event => choose(normalize(event.target.value))}>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-        <option value="system">System</option>
+        <option value="light">{t("Light")}</option>
+        <option value="dark">{t("Dark")}</option>
+        <option value="system">{t("System")}</option>
       </select>
     </div>
   );

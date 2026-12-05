@@ -1,0 +1,13 @@
+{
+  "cli": { "version": ">= 27.10.0", "appVersionSource": "remote" },
+  "build": {
+    "preview": { "distribution": "internal", "android": { "buildType": "apk" } },
+    "simulator": { "distribution": "internal", "ios": { "simulator": true } },
+    "production": {
+      "autoIncrement": true,
+      "ios": { "image": "sdk-57", "node": "24.19.0", "pnpm": "12.5.1" },
+      "android": { "buildType": "app-bundle" }
+    }
+  },
+  "submit": { "production": {} }
+}

@@ -1,0 +1,39 @@
+/* A decorative scene spanning the viewport, independent of page scroll. */
+body{isolation:isolate;overflow-x:clip}
+.site-content{position:relative;z-index:1;min-height:100svh}
+.hwi-background{position:fixed;inset:0;z-index:0;overflow:hidden;contain:strict;pointer-events:none;user-select:none;background:var(--paper);--scene-accent:#588d72;--scene-line:#528778;--scene-glow-one:#94bc8d6b;--scene-glow-two:#80bbb342;--scene-line-opacity:.2;--scene-home-opacity:.16}
+html[data-theme=dark] .hwi-background{--scene-accent:#b3d6a7;--scene-line:#7cbb9b;--scene-glow-one:#45946b4a;--scene-glow-two:#3b958444;--scene-line-opacity:.24;--scene-home-opacity:.22}
+.hwi-background-glow{position:absolute;width:85vmax;height:85vmax;border-radius:50%;will-change:transform}
+.hwi-background-glow-one{top:-38vmax;right:-18vmax;background:radial-gradient(ellipse,var(--scene-glow-one),transparent 65%);animation:hwi-glow-drift 28s ease-in-out infinite alternate}
+.hwi-background-glow-two{bottom:-45vmax;left:-24vmax;background:radial-gradient(ellipse,var(--scene-glow-two),transparent 66%);animation:hwi-glow-drift 34s ease-in-out -12s infinite alternate-reverse}
+.hwi-background-canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--scene-line)}
+.hwi-background-grid{opacity:.1}
+.hwi-background-waves{stroke:currentColor;stroke-width:.8;opacity:var(--scene-line-opacity);animation:hwi-wave-drift 28s ease-in-out infinite alternate}
+.hwi-background-orbits{stroke:currentColor;stroke-width:1;opacity:var(--scene-line-opacity);transform-origin:1110px 440px;animation:hwi-orbit-turn 60s ease-in-out infinite alternate}
+.hwi-background-orbit-dot{fill:var(--scene-accent);stroke:none}
+.hwi-background-particles{fill:var(--scene-accent);opacity:.38;animation:hwi-particle-drift 32s ease-in-out -9s infinite alternate}
+.hwi-background-homes{position:absolute;width:min(72vw,1050px);height:auto;right:-11vw;top:4vh;stroke:var(--scene-line);stroke-width:1.5;opacity:var(--scene-home-opacity);overflow:visible}
+.hwi-background-home-one,.hwi-background-home-two{transform-box:fill-box;transform-origin:center}
+.hwi-background-home-one{animation:hwi-house-float 12s ease-in-out -6s infinite alternate}
+.hwi-background-home-two{animation:hwi-house-drift 15s ease-in-out -8s infinite alternate}
+.hwi-background-home-three{transform-origin:580px 370px;animation:hwi-orbit-turn 70s ease-in-out infinite alternate}
+.hwi-background-home-detail{opacity:.6}
+.hwi-background-veil{position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 72%,transparent),color-mix(in srgb,var(--paper) 8%,transparent) 70%),linear-gradient(0deg,color-mix(in srgb,var(--paper) 40%,transparent),transparent 38%)}
+.hwi-background[data-scene=account] .hwi-background-homes{opacity:calc(var(--scene-home-opacity) * .6);right:-23vw;top:18vh}
+.hwi-background[data-scene=investor] .hwi-background-homes{opacity:calc(var(--scene-home-opacity) * .7)}
+.site-content .calculator-section{background:color-mix(in srgb,#f0f2e9 80%,transparent)}
+.site-content .investor-ratios article{background:var(--paper)}
+html[data-theme=dark] .site-content .calculator-section{background:color-mix(in srgb,#18251d 80%,transparent)}
+.site-content .sticky-header{background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(12px)}
+.background-motion-control{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;text-align:left;font-size:12px}
+.background-motion-control:disabled{cursor:default}
+.hwi-background[data-paused=true] *{animation-play-state:paused!important;will-change:auto}
+@keyframes hwi-glow-drift{from{transform:translate(-2%,-2%) scale(.97)}to{transform:translate(5%,4%) scale(1.07)}}
+@keyframes hwi-wave-drift{from{transform:translate(-18px,18px)}to{transform:translate(22px,-18px)}}
+@keyframes hwi-orbit-turn{from{transform:rotate(-8deg)}to{transform:rotate(9deg)}}
+@keyframes hwi-particle-drift{from{transform:translate(-12px,12px)}to{transform:translate(18px,-18px)}}
+@keyframes hwi-house-float{from{transform:translate(-26px,24px) rotate(-2deg)}to{transform:translate(26px,-24px) rotate(2deg)}}
+@keyframes hwi-house-drift{from{transform:translate(32px,22px) rotate(2deg)}to{transform:translate(-32px,-22px) rotate(-2deg)}}
+@media(max-width:640px){.hwi-background-homes{width:110vw;right:-43vw;top:15vh;opacity:calc(var(--scene-home-opacity) * .7)}.hwi-background-home-two{display:none}.hwi-background-grid{opacity:.07}.hwi-background-veil{background:linear-gradient(90deg,color-mix(in srgb,var(--paper) 58%,transparent),color-mix(in srgb,var(--paper) 25%,transparent))}}
+@media(prefers-reduced-motion:reduce){.hwi-background *{animation:none!important;will-change:auto}}
+@media print{.hwi-background,.background-motion-control{display:none}.site-content .calculator-section,.site-content .sticky-header{background:var(--paper);backdrop-filter:none}}

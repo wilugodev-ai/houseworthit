@@ -1,39 +1,51 @@
+export { investment, investmentStress, investorDefaults, type InvestorInput, type InvestmentStressInput } from './investor';
+export { estimateBuildingBasis, mortgageTaxYear, personalTaxEstimate, rentalTaxEstimate, type LandAllocationUnit, type TaxFilingStatus, type PersonalTaxInput, type RentalTaxInput } from './tax';
+import { floridaMortgageTaxes } from './florida';
+export { floridaMortgageTaxes } from './florida';
 export type Scenario = {
-  price: number; downPercent: number; rate: number; years: number;
-  taxPercent: number; insurance: number; hoa: number; maintenancePercent: number;
-  pmiPercent: number; closingPercent: number;
+  price: number; downPercent: number; downAmount?: number; rate: number; years: number;
+  taxPercent: number; annualTax?: number; insurance: number; hoa: number; maintenancePercent: number;
+  pmiPercent: number; closingPercent: number; floridaMortgageTaxes?: boolean;
 };
 export const defaults: Scenario = { price: 425000, downPercent: 20, rate: 6.5, years: 30, taxPercent: 1.1, insurance: 150, hoa: 0, maintenancePercent: 1, pmiPercent: 0.5, closingPercent: 3 };
-export const bounds: Record<keyof Scenario, [number, number]> = {
-  price: [10000, 10000000], downPercent: [0, 100], rate: [0, 25], years: [1, 40],
-  taxPercent: [0, 10], insurance: [0, 10000], hoa: [0, 10000],
+export const bounds: Record<Exclude<keyof Scenario, 'floridaMortgageTaxes'>, [number, number]> = {
+  price: [10000, 10000000], downPercent: [0, 100], downAmount: [0, 10000000], rate: [0, 25], years: [1, 40],
+  taxPercent: [0, 100], annualTax: [0, 100000000], insurance: [0, 10000], hoa: [0, 10000],
   maintenancePercent: [0, 10], pmiPercent: [0, 5], closingPercent: [0, 15]
 };
 export function validateScenario(input: unknown): Scenario {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('A scenario object is required.');
   const result = {} as Scenario;
-  for (const key of Object.keys(bounds) as (keyof Scenario)[]) {
+  for (const key of Object.keys(bounds) as (keyof typeof bounds)[]) {
     const value = (input as Record<string, unknown>)[key];
+    if ((key === 'annualTax' || key === 'downAmount') && value === undefined) continue;
     const [min, max] = bounds[key];
     if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max || (key === 'years' && !Number.isInteger(value))) throw new Error(`Invalid ${key}: expected ${min}–${max}${key === 'years' ? ' whole years' : ''}.`);
     result[key] = value;
+  }
+  const florida = (input as Record<string, unknown>).floridaMortgageTaxes;
+  if (florida !== undefined) {
+    if (typeof florida !== 'boolean') throw new Error('Invalid Florida mortgage tax setting.');
+    result.floridaMortgageTaxes = florida;
   }
   return result;
 }
 export function estimate(input: Scenario) {
   const s = validateScenario(input);
-  const downPayment = s.price * s.downPercent / 100;
+  const downPayment = s.downAmount === undefined ? s.price * s.downPercent / 100 : Math.min(s.price, s.downAmount);
   const principal = s.price - downPayment;
   const months = s.years * 12;
   const rate = s.rate / 1200;
-  const mortgage = principal === 0 ? 0 : rate === 0 ? principal / months : principal * rate / (1 - Math.pow(1 + rate, -months));
-  const tax = s.price * s.taxPercent / 1200;
+  const mortgage = principal === 0 ? 0 : rate === 0 ? principal / months : principal * rate / -Math.expm1(-months * Math.log1p(rate));
+  const tax = s.annualTax === undefined ? s.price * s.taxPercent / 1200 : s.annualTax / 12;
   const maintenance = s.price * s.maintenancePercent / 1200;
-  const pmi = s.downPercent < 20 ? principal * s.pmiPercent / 1200 : 0;
-  const closingCosts = s.price * s.closingPercent / 100;
+  const pmi = downPayment + Number.EPSILON * s.price < s.price * 0.2 ? principal * s.pmiPercent / 1200 : 0;
+  const otherClosingCosts = s.price * s.closingPercent / 100;
+  const floridaTaxes = floridaMortgageTaxes(s.floridaMortgageTaxes ? principal : 0, s.price);
+  const closingCosts = otherClosingCosts + floridaTaxes.total;
   return { mortgage, tax, insurance: s.insurance, hoa: s.hoa, maintenance, pmi,
     monthly: mortgage + tax + s.insurance + s.hoa + maintenance + pmi,
-    downPayment, principal, closingCosts, cashToClose: downPayment + closingCosts,
+    downPayment, principal, closingCosts, otherClosingCosts, floridaTaxes, cashToClose: downPayment + closingCosts,
     totalInterest: Math.max(0, mortgage * months - principal) };
 }
 
@@ -90,15 +102,18 @@ export function scenarioCsv(input: Scenario, finances: HouseholdFinances) {
     rows.push([section, metric, typeof value === 'number' ? value.toFixed(unit === 'years' ? 0 : 2) : value ?? '', unit, notes]);
   };
   add('Home assumptions', 'Home price', s.price, 'USD');
-  add('Home assumptions', 'Down payment', s.downPercent, '%');
+  if (s.downAmount === undefined) add('Home assumptions', 'Down payment', s.downPercent, '%');
+  else add('Home assumptions', 'Down payment', s.downAmount, 'USD', 'Fixed dollar amount; capped at the price for an all-cash purchase.');
   add('Home assumptions', 'Mortgage interest rate', s.rate, '%/year', 'Interest rate, not APR.');
   add('Home assumptions', 'Loan term', s.years, 'years');
-  add('Home assumptions', 'Property tax rate', s.taxPercent, '%/year');
+  if (s.annualTax === undefined) add('Home assumptions', 'Property tax rate', s.taxPercent, '%/year');
+  else add('Home assumptions', 'Annual property tax', s.annualTax, 'USD/year');
   add('Home assumptions', 'Home insurance', s.insurance, 'USD/month');
   add('Home assumptions', 'HOA', s.hoa, 'USD/month');
   add('Home assumptions', 'Maintenance reserve rate', s.maintenancePercent, '%/year');
   add('Home assumptions', 'PMI rate', s.pmiPercent, '%/year', 'Applied to loan principal only below 20% down.');
-  add('Home assumptions', 'Closing cost allowance', s.closingPercent, '%', 'Percentage of home price.');
+  add('Home assumptions', s.floridaMortgageTaxes ? 'Other closing cost allowance' : 'Closing cost allowance', s.closingPercent, '%', s.floridaMortgageTaxes ? 'Percentage of home price, excluding the Florida mortgage taxes added separately. Include buyer-paid deed transfer tax if applicable.' : 'Percentage of home price.');
+  if (s.floridaMortgageTaxes) add('Home assumptions', 'Jurisdiction', 'Florida', '', 'Ordinary taxable purchase mortgage. Assumes borrower pays documentary stamps and lender passes on intangible tax. Homestead and county tax rates are not automatically determined.');
   add('Household finances', 'Annual gross income', finances.annualIncome, 'USD/year');
   add('Household finances', 'Other debt payments', finances.monthlyDebts, 'USD/month');
   add('Household finances', 'Purchase savings', finances.purchaseSavings, 'USD');
@@ -113,6 +128,11 @@ export function scenarioCsv(input: Scenario, finances: HouseholdFinances) {
   add('Monthly cost', 'Total home cost', costs.monthly, 'USD/month', 'Includes maintenance.');
   add('Cash to close', 'Loan amount', costs.principal, 'USD');
   add('Cash to close', 'Down payment amount', costs.downPayment, 'USD');
+  if (s.floridaMortgageTaxes) {
+    add('Cash to close', 'Other closing cost allowance', costs.otherClosingCosts, 'USD');
+    add('Cash to close', 'Florida mortgage documentary stamps', costs.floridaTaxes.documentaryStamps, 'USD', '$0.35 per $100 or fraction of mortgage principal; no mortgage tax cap.');
+    add('Cash to close', 'Florida nonrecurring intangible tax', costs.floridaTaxes.intangibleTax, 'USD', '0.2% of secured debt, limited to modeled Florida property value. Assumed passed to borrower.');
+  }
   add('Cash to close', 'Estimated closing costs', costs.closingCosts, 'USD');
   add('Cash to close', 'Estimated cash to close', costs.cashToClose, 'USD', 'Excludes prepaid adjustments and credits and deposits.');
   add('Financial indicators', 'Estimated LTV', snapshot.estimatedLtv, '%', 'Loan divided by home price; appraisal and lender rules may differ.');

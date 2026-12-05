@@ -17,6 +17,11 @@
 !apps/web/next.config.ts
 !apps/web/app/
 !apps/web/app/**
+!apps/web/public/
+!apps/web/public/app-icons/
+!apps/web/public/app-icons/*.png
+!apps/web/public/images/
+!apps/web/public/images/property-freedom-hero.webp
 !packages/
 !packages/calculations/
 !packages/calculations/package.json

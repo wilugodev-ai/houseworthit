@@ -1,0 +1,30 @@
+.tax-chart{margin:0;min-width:0;text-align:left;--chart-building:#699566;--chart-land:#bd945d;--chart-interest:#58889e;--chart-expenses:#9180ac}
+.tax-chart figcaption{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:16px;line-height:1.5}
+.tax-allocation-chart{padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid var(--line)}
+.tax-allocation-layout{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:18px}
+.tax-donut{position:relative;width:150px;flex:0 0 150px;aspect-ratio:1}
+.tax-donut svg{display:block;width:100%;height:100%}.tax-donut-track{stroke:var(--line)}
+.tax-donut-center{position:absolute;inset:27px 19px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;pointer-events:none}
+.tax-donut-center strong{font-size:28px;line-height:1.2;font-weight:500;letter-spacing:-.7px;color:var(--ink)}
+.tax-donut-center span{font-size:12px;font-weight:600}.tax-donut-center small{font-size:10px;color:var(--muted)}
+.tax-chart-legend{flex:1 1 150px;min-width:0;display:grid;gap:7px}
+.tax-chart-item{display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:9px 8px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ink);text-align:left;font:inherit}
+.tax-chart-item[aria-pressed=true]{border-color:var(--line);background:var(--paper)}
+.tax-chart-item:hover:enabled{background:var(--paper)}.tax-chart-item:disabled{opacity:.65;cursor:default}
+.tax-chart-dot{display:block;flex:0 0 9px;width:9px;height:9px;border-radius:3px}
+.tax-chart-item-label{flex:1;min-width:0;font-size:11px;line-height:1.5}
+.tax-chart-item-label small,.tax-chart-item-value small{display:block;font-size:10px;font-weight:400;color:var(--muted);line-height:1.5;margin-top:2px}
+.tax-chart-item-value{font-size:12px;font-weight:600;text-align:right;overflow-wrap:anywhere;max-width:50%}
+.tax-chart .tax-chart-help{font-size:10px;line-height:1.6;color:var(--muted);margin:12px 0 0}
+.tax-chart-help strong{color:var(--ink)}
+.tax-chart-bar{display:flex;width:100%;height:22px;overflow:hidden;border-radius:6px;background:var(--line);margin-bottom:12px}
+.tax-chart-bar>span{display:block;height:100%}
+.tax-chart-color-building,.tax-chart-color-depreciation{background:var(--chart-building);stroke:var(--chart-building)}
+.tax-chart-color-land{background:var(--chart-land);stroke:var(--chart-land)}
+.tax-chart-color-interest{background:var(--chart-interest);stroke:var(--chart-interest)}
+.tax-chart-color-expenses{background:var(--chart-expenses);stroke:var(--chart-expenses)}
+.tax-deduction-chart{margin-top:22px;padding-top:20px;border-top:1px solid var(--line)}
+[data-theme=dark] .tax-chart{--chart-building:#a1c18c;--chart-land:#d2b17c;--chart-interest:#87b7c5;--chart-expenses:#b7a4d0}
+.tax-empty .tax-allocation-chart{border:0;padding:0;margin-bottom:24px}
+@media(max-width:480px){.tax-chart-item-label{font-size:12px}.tax-chart-item-value{font-size:13px}.tax-chart .tax-chart-help{font-size:11px}}
+@media print{.tax-chart-item{break-inside:avoid}.tax-chart-item[aria-pressed=true]{background:none}.tax-chart-bar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}

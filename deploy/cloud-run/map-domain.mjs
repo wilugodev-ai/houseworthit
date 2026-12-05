@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const project = 'houseworthit-20261026';
-const gcloud = 'C:/intouch/.data/google-cloud/google-cloud-sdk/bin/gcloud.cmd';
+const project = process.env.CLOUD_PROJECT;
+if (!/^houseworthit-[a-z0-9-]+$/.test(project || '')) throw new Error('Set CLOUD_PROJECT to the HouseWorthIt project ID.');
+const gcloud = process.env.GCLOUD_PATH || 'gcloud.cmd';
 const authorization = spawnSync('cmd.exe', ['/d', '/c', gcloud, 'auth', 'print-access-token'], { encoding: 'utf8', windowsHide: true });
 if (authorization.status !== 0) throw new Error('Google authorization is unavailable.');
 const headers = { Authorization: `Bearer ${authorization.stdout.trim()}`, 'Content-Type': 'application/json' };

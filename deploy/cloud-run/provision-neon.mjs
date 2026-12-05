@@ -7,9 +7,9 @@ import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 const require = createRequire(new URL('../../apps/api/package.json', import.meta.url));
 const { Pool } = require('pg');
-const project = process.env.CLOUD_PROJECT || 'houseworthit-20261026';
+const project = process.env.CLOUD_PROJECT;
 if (!/^houseworthit-[a-z0-9-]+$/.test(project)) throw new Error('Expected the dedicated HouseWorthIt project.');
-const gcloud = process.env.GCLOUD_PATH || 'C:/intouch/.data/google-cloud/google-cloud-sdk/bin/gcloud.cmd';
+const gcloud = process.env.GCLOUD_PATH || 'gcloud.cmd';
 function cloud(args, input) {
   const result = spawnSync('cmd.exe', ['/d', '/c', gcloud, ...args, `--project=${project}`, '--quiet'], { encoding: 'utf8', input, windowsHide: true });
   if (result.status !== 0) throw new Error(`Google ${args[0]} operation failed. Secret values were not printed.`);
@@ -24,12 +24,15 @@ function getOrCreateSecret(name, generate) {
   cloud(['secrets', 'versions', 'add', name, '--data-file=-'], value);
   return value;
 }
-const adminEnvironment = parseEnv(readFileSync(process.env.NEON_ADMIN_ENV_FILE || 'C:/ablest/apps/api/.env.hosted', 'utf8'));
+const adminFile = process.env.NEON_ADMIN_ENV_FILE;
+if (!adminFile) throw new Error('Set NEON_ADMIN_ENV_FILE to the operator environment file.');
+const adminEnvironment = parseEnv(readFileSync(adminFile, 'utf8'));
 const adminUrl = new URL(adminEnvironment.DATABASE_URL);
 if (!adminUrl.hostname.endsWith('.neon.tech')) throw new Error('Expected an existing Neon administration connection.');
 adminUrl.hostname = adminUrl.hostname.replace('-pooler.', '.');
 adminUrl.searchParams.set('sslmode', 'verify-full');
-const role = 'houseworthit_app_20261026';
+const role = process.env.HOUSEWORTHIT_DATABASE_ROLE;
+if (!role || !/^houseworthit_[a-z0-9_]{1,51}$/.test(role)) throw new Error('Set HOUSEWORTHIT_DATABASE_ROLE to the dedicated application role.');
 const database = 'houseworthit';
 const connection = getOrCreateSecret('houseworthit-database-url', () => {
   const application = new URL(adminUrl);

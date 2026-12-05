@@ -1,6 +1,6 @@
 # Connect houseworthit.com from Hostinger
 
-The Google website is already live at https://houseworthit-3ps6xhuf7a-uc.a.run.app.
+The public website is https://www.houseworthit.com.
 
 Google ownership was verified on October 26, 2026. Both `houseworthit.com` and `www.houseworthit.com` now map to the `houseworthit` Cloud Run service. The domain owner completed the Hostinger website record changes. Google reports `www` Ready=True and CertificateProvisioned=True, and trusted HTTPS returned HTTP 200. The apex certificate remains pending at the latest check.
 
@@ -29,19 +29,8 @@ In Hostinger, replace the old root website A/AAAA records and the `www` CNAME wi
 
 ## Domain mapping reference (completed)
 
-In [Cloud Run domain mappings](https://console.cloud.google.com/run/domains?project=houseworthit-20261026), add `houseworthit.com` to service `houseworthit`, region `us-central1`. Add `www.houseworthit.com` as well if desired. Use the DNS records returned for those mappings; do not infer the records from another application's deployment.
+In [Cloud Run domain mappings](https://console.cloud.google.com/run/domains), add `houseworthit.com` to service `houseworthit`, region `us-central1`. Add `www.houseworthit.com` as well if desired. Use the DNS records returned for those mappings; do not infer the records from another application's deployment.
 
 The application validates browser writes against the public HTTPS host and supports its Google and custom-domain origins without exposing the loopback API.
 
 After Google returns the mapping records, replace only the old website A/AAAA/CNAME records with the matching Google values in Hostinger. Preserve verification TXT, email MX/TXT/DKIM, CAA, unrelated records, and the existing nameservers. Verify authoritative/public DNS, mapping readiness, and Google-managed HTTPS before considering the domain cutover complete.
-
-Observed pre-cutover DNS, saved for review:
-
-| Type | Name | Existing value |
-| --- | --- | --- |
-| NS | @ | ns1.dns-parking.com |
-| NS | @ | ns2.dns-parking.com |
-| A | @ | 212.85.28.155 |
-| AAAA | @ | 2a02:4780:1:549:0:358e:7453:3 |
-
-These are the old site's records, not deployment targets. Google certificate provisioning starts after the correct mapping and DNS configuration and may take time. Until it is ready, use the working Google URL.

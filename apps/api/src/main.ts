@@ -4,6 +4,8 @@ import { NestFactory } from '@nestjs/core';
 import { estimate, validateScenario } from '@houseworthit/calculations';
 import { AccountsController } from './accounts';
 import { store } from './storage';
+import { ShortlistsController } from './shortlists/controller';
+import { shortlistRepository } from './shortlists/repository';
 
 @Controller('v1')
 class AppController {
@@ -13,10 +15,14 @@ class AppController {
     catch (error) { throw new BadRequestException(error instanceof Error ? error.message : 'Invalid scenario'); }
   }
 }
-@Module({ controllers: [AppController, AccountsController] })
+@Module({ controllers: [AppController, AccountsController, ShortlistsController] })
 class AppModule {}
 async function bootstrap() {
   await store.initialize();
+  await shortlistRepository.initialize();
+  await shortlistRepository.cleanup();
+  const cleanup = setInterval(() => { void shortlistRepository.cleanup().catch(() => console.error('Private shortlist cleanup failed.')); },60000);
+  cleanup.unref();
   const app = await NestFactory.create(AppModule);
   app.use((_req: unknown, res: { setHeader(name: string, value: string): void }, next: () => void) => { res.setHeader('Cache-Control', 'no-store'); res.setHeader('X-Content-Type-Options', 'nosniff'); next(); });
   app.enableShutdownHooks();
