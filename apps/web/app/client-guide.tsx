@@ -22,7 +22,7 @@ export function downloadClientCsv(csv: string, filename: string) {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
-export function ClientHeader({ active }: { active?: 'buyer' | 'investor' }) {
+export function ClientHeader({ active }: { active?: 'buyer' | 'investor' | 'guides' }) {
   const { t, language, setLanguage } = useLanguage();
   useEffect(() => {
     function reveal() {
@@ -36,7 +36,7 @@ export function ClientHeader({ active }: { active?: 'buyer' | 'investor' }) {
     return () => window.removeEventListener('hashchange', reveal);
   }, []);
   return <StickyHeader><header className="header wrap client-header"><Link href="/" className="brand">houseworthit<span className="brand-dot">.</span></Link>
-    <nav aria-label={t('Main navigation')}><Link href="/homebuyers" aria-current={active === 'buyer' ? 'page' : undefined}>{t('Homebuyers')}</Link><Link href="/investors" aria-current={active === 'investor' ? 'page' : undefined}>{t('Investors')}</Link></nav>
+    <nav aria-label={t('Main navigation')}><Link href="/homebuyers" aria-current={active === 'buyer' ? 'page' : undefined}>{t('Homebuyers')}</Link><Link href="/investors" aria-current={active === 'investor' ? 'page' : undefined}>{t('Investors')}</Link><Link href="/guides" aria-current={active === 'guides' ? 'location' : undefined}>{t('Guides')}</Link></nav>
     <div className="client-header-controls"><div className="client-language" role="group" aria-label={t('Language')}><button type="button" lang="en" aria-label={t('Switch to English')} aria-pressed={language === 'en'} onClick={() => setLanguage('en')}>EN</button><button type="button" lang="es" aria-label={t('Switch to Spanish')} aria-pressed={language === 'es'} onClick={() => setLanguage('es')}>ES</button></div><UserMenu/></div>
   </header></StickyHeader>;
 }
@@ -44,7 +44,8 @@ export function ClientHeader({ active }: { active?: 'buyer' | 'investor' }) {
 export function ClientWelcome({ illustration }: { illustration: ReactNode }) {
   const { t } = useLanguage();
   return <section className="hero wrap client-welcome"><div className="hero-copy"><span className="eyebrow">{t('A CLEARER START FOR YOUR FLORIDA PROPERTY')}</span><h1>{t('Your property questions.')}<br/><em>{t('Clearer answers.')}</em></h1><p>{t('One place to understand your home budget, rental returns and the risks behind the numbers.')}</p>
-    <p className="client-home-guidance">{t('Choose Homebuyers or Investors from the menu to begin.')}</p><p className="client-reassurance">{t('No account needed to explore. Available in English and Spanish.')}</p>
+    <div className="client-actions"><Link className="button" href="/homebuyers">{t('Plan my home purchase')}</Link><Link className="button client-secondary" href="/investors">{t('Analyze a rental')}</Link></div>
+    <p className="client-reassurance">{t('No account needed to explore. Available in English and Spanish.')}</p>
   </div><div className="hero-art">{illustration}</div></section>;
 }
 

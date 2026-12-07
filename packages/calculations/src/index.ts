@@ -32,11 +32,11 @@ export function validateScenario(input: unknown): Scenario {
 }
 export function estimate(input: Scenario) {
   const s = validateScenario(input);
-  const downPayment = s.downAmount === undefined ? s.price * s.downPercent / 100 : Math.min(s.price, s.downAmount);
+  const downPayment = s.downAmount === undefined ? s.price * (s.downPercent / 100) : Math.min(s.price, s.downAmount);
   const principal = s.price - downPayment;
   const months = s.years * 12;
   const rate = s.rate / 1200;
-  const mortgage = principal === 0 ? 0 : rate === 0 ? principal / months : principal * rate / -Math.expm1(-months * Math.log1p(rate));
+  const mortgage = rate === 0 ? principal / months : principal * (rate / -Math.expm1(-months * Math.log1p(rate)));
   const tax = s.annualTax === undefined ? s.price * s.taxPercent / 1200 : s.annualTax / 12;
   const maintenance = s.price * s.maintenancePercent / 1200;
   const pmi = downPayment + Number.EPSILON * s.price < s.price * 0.2 ? principal * s.pmiPercent / 1200 : 0;
@@ -47,6 +47,64 @@ export function estimate(input: Scenario) {
     monthly: mortgage + tax + s.insurance + s.hoa + maintenance + pmi,
     downPayment, principal, closingCosts, otherClosingCosts, floridaTaxes, cashToClose: downPayment + closingCosts,
     totalInterest: Math.max(0, mortgage * months - principal) };
+}
+
+type AmortizationAmounts = { payment: number; principal: number; interest: number; balance: number };
+export type AmortizationMonth = AmortizationAmounts & { month: number };
+export type AmortizationYear = AmortizationAmounts & { year: number };
+
+/** Fixed-rate payments before display rounding. Any extra principal starts with payment one. */
+export function amortizationSchedule(input: Scenario, extraMonthlyPrincipal = 0) {
+  if (!Number.isFinite(extraMonthlyPrincipal) || extraMonthlyPrincipal < 0) throw new Error('Extra principal must be a nonnegative finite amount.');
+  const { principal: loanAmount, mortgage: monthlyPayment, totalInterest: scheduledInterest } = estimate(input);
+  const months: AmortizationMonth[] = [];
+  const years: AmortizationYear[] = [];
+  const termMonths = loanAmount > 0 ? input.years * 12 : 0;
+  const monthlyRate = input.rate / 1200;
+  let balance = loanAmount;
+  let annualPrincipal = 0;
+  let annualInterest = 0;
+  let accruedInterest = 0;
+
+  for (let month = 1; month <= termMonths && balance > 0; month++) {
+    const interest = balance * monthlyRate;
+    const plannedPrincipal = monthlyPayment - interest + extraMonthlyPrincipal;
+    // A rounding residual on an exact payoff must not create another installment.
+    const precision = Number.EPSILON * loanAmount * month;
+    const principal = month === termMonths || balance - plannedPrincipal <= precision ? balance : plannedPrincipal;
+    balance -= principal;
+    months.push({ month, payment: principal + interest, principal, interest, balance });
+    annualPrincipal += principal;
+    annualInterest += interest;
+    accruedInterest += interest;
+
+    if (month % 12 === 0 || balance === 0) {
+      years.push({ year: Math.ceil(month / 12), payment: annualPrincipal + annualInterest, principal: annualPrincipal, interest: annualInterest, balance });
+      annualPrincipal = 0;
+      annualInterest = 0;
+    }
+  }
+
+  const totalInterest = extraMonthlyPrincipal === 0 ? scheduledInterest : Math.min(scheduledInterest, accruedInterest);
+  return { loanAmount, monthlyPayment, totalInterest, totalPaid: loanAmount + totalInterest, months, years };
+}
+
+export function cashAfterClosing(savings: number, cashToClose: number, movingCosts: number, repairs: number, monthlyExpenses: number | null = null) {
+  const amounts = [savings, cashToClose, movingCosts, repairs, monthlyExpenses ?? 0];
+  if (amounts.some(amount => !Number.isFinite(amount) || amount < 0)) throw new Error('Savings and costs must be nonnegative finite amounts.');
+  const afterCosts = savings - cashToClose - movingCosts - repairs;
+  // Sub-cent residue should not turn a balanced budget into a reported shortfall.
+  const cashRemaining = Math.abs(afterCosts) < 0.005 ? 0 : afterCosts;
+  const monthsOfExpenses = monthlyExpenses !== null && monthlyExpenses > 0 ? Math.max(0, cashRemaining) / monthlyExpenses : null;
+  return { cashRemaining, monthsOfExpenses };
+}
+
+/** Compare the two “In 5 years” amounts from page 3 of a lender's Loan Estimate. */
+export function fiveYearBorrowingCost(totalPaid: number, principalRepaid: number) {
+  if (!Number.isFinite(totalPaid) || !Number.isFinite(principalRepaid) || principalRepaid < 0 || totalPaid < principalRepaid) {
+    throw new Error('Five-year amounts must be finite, with principal repaid between zero and the total paid.');
+  }
+  return totalPaid - principalRepaid;
 }
 
 export function buyingPower(input: Scenario, annualIncome: number, monthlyDebts: number, savings: number) {

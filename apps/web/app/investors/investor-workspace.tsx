@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { investment, investmentStress, investorDefaults, type InvestorInput, type InvestmentStressInput } from '@houseworthit/calculations';
 import { ClientHeader, GuideNumber, downloadClientCsv, printClientPlan } from '../client-guide';
 import { useLanguage } from '../language';
@@ -86,6 +87,7 @@ export default function InvestorWorkspace() {
         <details className="client-extra investor-technical"><summary>{t('Explore all 11 investment ratios')}</summary><p>{t('For a deeper conversation with your agent or lender. These ratios describe different parts of the same property.')}</p><dl className="client-plan-assumptions">{[['Collected income / year', r.income], ['Operating costs / year', r.operatingCosts], ['Net operating income (NOI)', r.noi], ['Loan payments / year', r.debtService], ['Capital reserve / year', s.capex * 12], ['Cash flow / year', r.cashFlow]].map(([label, value]) => <div key={String(label)}><dt>{t(String(label))}</dt><dd>{money(Number(value))}</dd></div>)}</dl><div className="investor-ratios">{ratios.map(([label, value, unit, formula]) => <article key={label}><h3>{t(label)}</h3><strong>{value === null ? t('N/A') : unit === '%' ? percent(value) : `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value)}${unit}`}</strong><p>{t(formula)}</p></article>)}</div><p className="investor-note">{t('N/A means the denominator is zero, including debt ratios for an all-cash purchase. Negative returns and occupancy above 100% indicate a cash shortfall under these assumptions.')}</p></details>
       </section>
     </div>
+    <p><Link className="text-button" href="/guides/rental-break-even">{t('How much vacancy can a rental afford?')}</Link></p>
     <details className="client-extra investor-tax-extra"><summary>{t('Explore potential rental tax deductions')}</summary><p>{t('Optional: review interest, eligible expenses and depreciation after you understand the cash flow.')}</p><RentalTaxEstimate assumptions={s}/></details>
     <details className="client-extra investor-method"><summary>{t('What is included in this estimate?')}</summary><p>{t('NOI excludes financing, capital reserves, depreciation and income tax. Management applies to collected rent and other income; both receive the same vacancy allowance. Initial cash includes down payment, closing, renovation and starting reserves. Capital reserves reduce cash flow, not NOI. Financing assumes a fixed-rate, fully amortizing loan without mortgage insurance; include any such cost in other monthly costs.')}</p><p>{t('This is a first-year rental analysis, not a flip or sale projection. Appreciation, sale proceeds, IRR, equity multiple and after-tax returns require a holding period, exit and tax assumptions. These ratios do not guarantee returns or loan approval.')} <a href="https://mf.freddiemac.com/docs/capitalization_rate_guidance.pdf" target="_blank" rel="noreferrer">{t('Cap rate methodology')} ↗</a></p></details>
   </main></>;

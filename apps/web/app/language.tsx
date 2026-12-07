@@ -3,8 +3,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import spanish from './translations/es.json';
 import clientSpanish from './translations/client-es.json';
 import shortlistsSpanish from './translations/shortlists-es.json';
+import buyerToolsSpanish from './translations/buyer-tools-es.json';
+import guidesSpanish from './translations/guides-es.json';
 type Language = 'en' | 'es';
-const dictionary: Record<string, string> = { ...spanish, ...clientSpanish, ...shortlistsSpanish };
+const dictionary: Record<string, string> = { ...spanish, ...clientSpanish, ...shortlistsSpanish, ...buyerToolsSpanish, ...guidesSpanish };
 const templates = Object.entries(dictionary).filter(([source]) => source.includes('{0}')).map(([source, target]) => ({
   expression: new RegExp(`^${source.split(/\{\d+\}/).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('(.+?)')}$`),
   target,

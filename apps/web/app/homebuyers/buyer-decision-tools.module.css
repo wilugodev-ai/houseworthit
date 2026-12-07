@@ -1,0 +1,72 @@
+.tools {
+  display: grid;
+  gap: 10px;
+  margin-block: 22px;
+}
+.tool {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.tool > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 12px clamp(14px, 3vw, 26px);
+  border-radius: inherit;
+  cursor: pointer;
+  list-style: none;
+  font: 650 clamp(16px, 1.8vw, 20px)/1.4 Manrope, Arial, sans-serif;
+}
+.tool > summary::-webkit-details-marker { display: none; }
+.tool > summary:hover { background: color-mix(in srgb, var(--green) 4%, var(--paper)); }
+.chevron {
+  width: 9px;
+  height: 9px;
+  margin: 0 8px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+  flex-shrink: 0;
+}
+.tool[open] .chevron { transform: rotate(225deg); }
+.body { padding: 0 clamp(14px, 3vw, 26px) 22px; }
+.intro, .note { max-width: 82ch; margin: 0 0 12px; font-size: 14px; line-height: 1.6; }
+.note { margin: 9px 0; font-size: 13px; color: var(--muted); }
+.plan dl, .comparison dl, .result { margin: 0; font-variant-numeric: tabular-nums; }
+.plan dl, .fields, .offers, .comparison, .comparison dl { display: grid; gap: 14px; }
+.plan dl, .offers, .comparison dl { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.plan { margin: 16px 0; padding: 12px 16px; border-radius: 8px; background: color-mix(in srgb, var(--green) 5%, var(--paper)); }
+.plan dt, .comparison dt { font-size: 12px; color: var(--muted); }
+.plan dd, .comparison dd { margin: 0; font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.plan button, .textButton, .source { color: var(--green); text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+.plan button, .textButton { padding: 5px 0; border: 0; background: transparent; min-height: 38px; }
+.fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); }
+.field { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; font-size: 13px; font-weight: 600; }
+.input { display: flex; align-items: center; min-width: 0; padding-inline: 11px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--muted); }
+.input:focus-within { outline: 2px solid var(--green); outline-offset: 2px; }
+.input input { min-width: 0; width: 100%; min-height: 44px; border: 0; outline: none; padding: 7px 4px; color: var(--ink); background: transparent; font-size: 16px; }
+.input input:focus { outline: none; }
+.field small, .error { margin: 0; color: var(--ink); font-size: 12px; }
+.result { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 32px; padding: 16px; border-left: 3px solid var(--green); background: color-mix(in srgb, var(--green) 7%, var(--paper)); border-radius: 4px; }
+.result span { display: block; font-size: 13px; }
+.result strong { font: 650 clamp(20px, 3vw, 29px)/1.4 Manrope, Arial, sans-serif; overflow-wrap: anywhere; }
+.result p { margin: 0; max-width: 36ch; color: var(--muted); font-size: 13px; }
+.offers fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; min-width: 0; margin: 7px 0 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.offers legend { padding: 0 4px; font-size: 15px; font-weight: 650; }
+.error { grid-column: 1/-1; }
+.comparison { grid-template-columns: repeat(3, minmax(0,1fr)); margin-top: 16px; }
+.comparison > div { padding: 12px; background: color-mix(in srgb, var(--green) 5%, var(--paper)); border-radius: 8px; }
+.comparison h3 { margin: 0 0 8px; font: 650 14px/1.45 Manrope, Arial, sans-serif; }
+.comparison p { margin: 7px 0 0; font-size: 12px; font-weight: 600; color: var(--green); }
+@media (max-width: 720px) {
+  .comparison { grid-template-columns: 1fr; gap: 8px; }
+}
+@media (max-width: 530px) {
+  .offers { grid-template-columns: 1fr; }
+  .comparison dd, .plan dd { font-size: 16px; }
+}
